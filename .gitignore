@@ -55,3 +55,11 @@ Thumbs.db
 
 # pip / build metadata sometimes left in tree
 pip-wheel-metadata/
+
+# agent scratch + temp logs (see sop/hc.any-agent.repo-scripts-tmp)
+tmp/
+logs/
+[0-9A-Za-z]tmp/
+[0-9A-Za-z]logs/
+[0-9A-Za-z][0-9A-Za-z]tmp/
+[0-9A-Za-z][0-9A-Za-z]logs/
