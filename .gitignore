@@ -63,3 +63,15 @@ logs/
 [0-9A-Za-z]logs/
 [0-9A-Za-z][0-9A-Za-z]tmp/
 [0-9A-Za-z][0-9A-Za-z]logs/
+
+
+# Compiled Python cache — forbidden to commit (PI 2026-12-10; wlp style)
+*.pyc
+*.pyo
+
+# TOP RULE (PI t68u/t69u/t80u): root-level underscore dirs are local-only
+# SoT: agents/sop/hc.any-agent.local-underscore-paths.sop.md
+# Do NOT use recursive _* (breaks __init__.py). Do NOT ignore ztrash/.
+/_*/
+/_tmp/
+/_logs/
