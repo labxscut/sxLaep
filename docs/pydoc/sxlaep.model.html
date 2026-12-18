@@ -2,46 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Python: module sxlaep.model</title>
+<title>Python: Python: module sxlaep.model</title>
 </head><body>
 
 <table class="heading">
 <tr class="heading-text decor">
-<td class="title">&nbsp;<br><strong class="title"><a href="sxlaep.html" class="white">sxlaep</a>.model</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/runner/work/sxLaep/sxLaep/sxlaep/model.py">/home/runner/work/sxLaep/sxLaep/sxlaep/model.py</a></td></tr></table>
-    <p><span class="code">Model&nbsp;construction,&nbsp;persistence,&nbsp;and&nbsp;prediction&nbsp;utilities.</span></p>
+<td class="title">&nbsp;<br><strong class="title"><a href="../site/index.html#api" class="white">sxlaep</a>.model</strong></td>
+<td class="extra"><a href="../site/index.html#api">index</a><br>sxlaep/model.py</td></tr></table>
+    <p><span class="code">Model&nbsp;loading&nbsp;and&nbsp;prediction&nbsp;utilities.</span></p>
 <p>
 <table class="section">
 <tr class="decor pkg-content-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
-    
+
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="numpy.html">numpy</a><br>
-</td><td class="multicolumn"><a href="pandas.html">pandas</a><br>
-</td><td class="multicolumn"><a href="warnings.html">warnings</a><br>
+<td class="singlecolumn"><table><tr><td class="multicolumn">numpy<br>
+</td><td class="multicolumn">pandas<br>
+</td><td class="multicolumn">warnings<br>
 </td><td class="multicolumn"></td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor functions-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
-    
+
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-build_xgb_classifier"><strong>build_xgb_classifier</strong></a>(scale_pos_weight: 'float | None' = None, params: 'Mapping[str, Any] | None' = None)</dt><dd><span class="code">Build&nbsp;an&nbsp;XGBoost&nbsp;binary&nbsp;classifier&nbsp;for&nbsp;enzyme&nbsp;prediction.</span></dd></dl>
- <dl><dt><a name="-load_model"><strong>load_model</strong></a>(model_path: 'str | Path') -&gt; 'Any'</dt><dd><span class="code">Load&nbsp;an&nbsp;XGBoost&nbsp;classifier&nbsp;from&nbsp;native&nbsp;JSON/UBJSON&nbsp;or&nbsp;legacy&nbsp;joblib&nbsp;pickle.</span></dd></dl>
- <dl><dt><a name="-predict_fasta"><strong>predict_fasta</strong></a>(model_path: 'str | Path', fasta_path: 'str | Path', output_csv: 'str | Path', config: 'FeatureConfig | None' = None, n_jobs: 'int' = 1) -&gt; 'pd.DataFrame'</dt><dd><span class="code">Load&nbsp;a&nbsp;model,&nbsp;predict&nbsp;a&nbsp;FASTA&nbsp;file,&nbsp;and&nbsp;write&nbsp;predictions&nbsp;to&nbsp;CSV.</span></dd></dl>
- <dl><dt><a name="-predict_sequences"><strong>predict_sequences</strong></a>(model: 'Any', sequences: 'Sequence[str]', config: 'FeatureConfig | None' = None, n_jobs: 'int' = 1) -&gt; 'pd.DataFrame'</dt><dd><span class="code">Predict&nbsp;enzyme&nbsp;probabilities&nbsp;for&nbsp;a&nbsp;list&nbsp;of&nbsp;protein&nbsp;sequences.</span></dd></dl>
- <dl><dt><a name="-save_model"><strong>save_model</strong></a>(model: 'Any', model_path: 'str | Path') -&gt; 'None'</dt><dd><span class="code">Persist&nbsp;a&nbsp;trained&nbsp;XGBoost&nbsp;classifier.<br>
+<td class="singlecolumn"><dl><dt><a name="-load_model"><strong>load_model</strong></a>(model_path: 'str | Path') -&gt; 'Any'</dt><dd><span class="code">Load&nbsp;an&nbsp;XGBoost&nbsp;classifier&nbsp;from&nbsp;native&nbsp;JSON/UBJSON&nbsp;or&nbsp;legacy&nbsp;joblib&nbsp;pickle.</span></dd></dl>
+ <dl><dt><a name="-predict_fasta"><strong>predict_fasta</strong></a>(model_path: 'str | Path', fasta_path: 'str | Path', output_csv: 'str | Path', config: 'FeatureConfig | None' = None, n_jobs: 'int' = 1, *, threshold=None, target_fnr=None, mode=None, calibration_scores=None, retained_fasta: 'str | Path | None' = None) -&gt; 'pd.DataFrame'</dt><dd><span class="code">Predict&nbsp;all&nbsp;FASTA&nbsp;records&nbsp;and&nbsp;write&nbsp;the&nbsp;complete&nbsp;DataFrame&nbsp;to&nbsp;CSV.<br>
 &nbsp;<br>
-Paths&nbsp;ending&nbsp;in&nbsp;``.json``&nbsp;or&nbsp;``.ubj``&nbsp;use&nbsp;XGBoost's&nbsp;native&nbsp;format<br>
-(``Booster.save_model``),&nbsp;which&nbsp;loads&nbsp;without&nbsp;version-skew&nbsp;pickle&nbsp;warnings.<br>
-For&nbsp;``.pkl``&nbsp;/&nbsp;``.joblib``,&nbsp;the&nbsp;sklearn&nbsp;wrapper&nbsp;is&nbsp;saved&nbsp;with&nbsp;joblib&nbsp;and&nbsp;a<br>
-sibling&nbsp;``.ubj``&nbsp;is&nbsp;written&nbsp;when&nbsp;``save_model``&nbsp;is&nbsp;available.</span></dd></dl>
+The&nbsp;screening&nbsp;arguments&nbsp;follow&nbsp;predict_sequences.&nbsp;Set&nbsp;retained_fasta<br>
+to&nbsp;write&nbsp;selected&nbsp;records&nbsp;in&nbsp;input&nbsp;order&nbsp;with&nbsp;their&nbsp;original&nbsp;headers.<br>
+The&nbsp;original&nbsp;screen&nbsp;uses&nbsp;pred_label&nbsp;and&nbsp;optional&nbsp;screens&nbsp;use&nbsp;retained.</span></dd></dl>
+ <dl><dt><a name="-predict_sequences"><strong>predict_sequences</strong></a>(model: 'Any', sequences: 'Sequence[str]', config: 'FeatureConfig | None' = None, n_jobs: 'int' = 1, *, threshold=None, target_fnr=None, mode=None, calibration_scores=None) -&gt; 'pd.DataFrame'</dt><dd><span class="code">Predict&nbsp;enzyme&nbsp;labels&nbsp;and&nbsp;scores&nbsp;for&nbsp;a&nbsp;list&nbsp;of&nbsp;protein&nbsp;sequences.<br>
+&nbsp;<br>
+The&nbsp;default&nbsp;DataFrame&nbsp;contains&nbsp;pred_label&nbsp;and&nbsp;enzyme_probability.<br>
+Set&nbsp;threshold&nbsp;for&nbsp;a&nbsp;fixed&nbsp;cutoff.&nbsp;Only&nbsp;scores&nbsp;strictly&nbsp;above&nbsp;it&nbsp;are&nbsp;retained.<br>
+Set&nbsp;target_fnr&nbsp;to&nbsp;a&nbsp;fraction&nbsp;such&nbsp;as&nbsp;0.01&nbsp;for&nbsp;a&nbsp;1%&nbsp;target.&nbsp;Use&nbsp;mode<br>
+'uncapped'&nbsp;for&nbsp;the&nbsp;calibrated&nbsp;threshold&nbsp;or&nbsp;'capped'&nbsp;to&nbsp;keep&nbsp;all&nbsp;original<br>
+positives.&nbsp;Pass&nbsp;calibration_scores&nbsp;as&nbsp;an&nbsp;iterable&nbsp;of&nbsp;independent&nbsp;positive<br>
+scores&nbsp;for&nbsp;a&nbsp;custom&nbsp;model.&nbsp;In&nbsp;optional&nbsp;modes&nbsp;use&nbsp;retained&nbsp;for&nbsp;downstream<br>
+selection.&nbsp;The&nbsp;screening&nbsp;rule&nbsp;is&nbsp;available&nbsp;in&nbsp;result.attrs["screening"].</span></dd></dl>
+ <dl><dt><a name="-run_prediction_pipeline"><strong>run_prediction_pipeline</strong></a>(model_path: 'str | Path', fasta_path: 'str | Path', output_csv: 'str | Path' = 'results/predictions.csv', feature_config: 'FeatureConfig | None' = None, n_jobs: 'int' = 1, *, threshold=None, target_fnr=None, mode=None, calibration_scores=None, retained_fasta: 'str | Path | None' = None)</dt><dd><span class="code">Run&nbsp;the&nbsp;FASTA&nbsp;prediction&nbsp;workflow&nbsp;and&nbsp;return&nbsp;the&nbsp;result&nbsp;of&nbsp;predict_fasta.<br>
+&nbsp;<br>
+Use&nbsp;feature_config&nbsp;for&nbsp;the&nbsp;model's&nbsp;feature&nbsp;settings.&nbsp;Optional&nbsp;arguments<br>
+threshold,&nbsp;target_fnr,&nbsp;mode,&nbsp;calibration_scores&nbsp;and&nbsp;retained_fasta&nbsp;are&nbsp;passed&nbsp;through.</span></dd></dl>
 </td></tr></table><p>
 <table class="section">
 <tr class="decor data-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
-    
+
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>DEFAULT_XGB_PARAMS</strong> = {'colsample_bytree': 0.7865743071602549, 'eval_metric': 'logloss', 'gamma': 0.6350739428156533, 'learning_rate': 0.11107207866102274, 'max_depth': 9, 'min_child_weight': 3, 'n_estimators': 799, 'n_jobs': -1, 'random_state': 42, 'subsample': 0.8205356041339127}<br>
-<strong>Mapping</strong> = typing.Mapping<br>
-<strong>Sequence</strong> = typing.Sequence</td></tr></table>
+<td class="singlecolumn"><strong>Sequence</strong> = typing.Sequence</td></tr></table>
 </body></html>

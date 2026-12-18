@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from . import __version__
+from .calibration import MODES, read_positive_scores
 from .config import FeatureConfig, PROPERTIES
 from .model import run_prediction_pipeline
 
@@ -20,11 +22,31 @@ def _bundled_ubj_path() -> Path:
     return p
 
 
+def _add_screening_options(parser):
+    group = parser.add_argument_group("Optional screening")
+    group.add_argument("--threshold", default=argparse.SUPPRESS, metavar="T",
+                       help="Keep scores strictly greater than T in [0,1] (fixed mode). "
+                            "Use retained for selection. Incompatible with --target-fnr "
+                            "and --calibration-scores.")
+    group.add_argument("--target-fnr", default=argparse.SUPPRESS, metavar="ALPHA",
+                       help="Prespecified FNR fraction in [0,1), e.g. 0.01 for 1%%. "
+                            "Defaults to uncapped screening when supplied.")
+    group.add_argument("--mode", choices=MODES, default=argparse.SUPPRESS,
+                       help="Original by default. Capped thresholds cannot exceed 0.5.")
+    group.add_argument("--calibration-scores", type=Path, default=argparse.SUPPRESS,
+                       help="CSV/TSV of independent positive scores from this frozen pipeline. "
+                            "Default: bundled EC-annotated Swiss-Prot positives.")
+    group.add_argument("--retained-fasta", type=Path, default=argparse.SUPPRESS,
+                       help="Also write the retained sequences in FASTA format.")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the sxLaep command-line argument parser."""
 
     # Keep `prog` stable so documentation and CLI help match the installed entrypoint name.
     parser = argparse.ArgumentParser(prog="sxlaep", description="sxLaep enzyme/non-enzyme classifier")
+    parser.add_argument("--version", action="version", version=f"sxlaep {__version__}")
+    _add_screening_options(parser)
     parser.add_argument(
         "-i",
         "--input",
@@ -69,7 +91,8 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=False)
 
     predict = subparsers.add_parser("predict", help="predict enzyme probabilities for FASTA sequences")
-    predict.add_argument("--model", required=True, help="trained joblib model path")
+    _add_screening_options(predict)
+    predict.add_argument("--model", required=True, help="trained model path (.ubj / .pkl / .joblib)")
     predict.add_argument("--fasta", required=True, help="input FASTA file")
     predict.add_argument("--output", default="results/predictions.csv", help="output CSV path")
     predict.add_argument("--lag", type=int, default=10, help="pseudo-AAC lag (must match training)")
@@ -115,35 +138,53 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit(f"Input FASTA not found: {fasta}")
         out = Path(args.simple_output) if args.simple_output else Path.cwd() / "sxlaep_predictions.csv"
         model = _bundled_ubj_path()
-        result = run_prediction_pipeline(
-            model_path=model,
-            fasta_path=fasta,
-            output_csv=out,
-            n_jobs=1,
-        )
-        print(f"Predictions saved to {out}. Rows: {len(result)}")
-        return
-
-    if args.command is None:
+        feature_config = None
+        n_jobs = 1
+    elif args.command is None:
         parser.print_help()
         raise SystemExit(2)
-
-    if args.command == "predict":
+    else:
+        model, fasta, out = Path(args.model), Path(args.fasta), Path(args.output)
+        n_jobs = args.n_jobs
         selected_props = {k: PROPERTIES[k] for k in args.properties}
         feature_config = FeatureConfig(
             lag=args.lag, weight=args.weight, n_segments=args.segments,
             add_length=args.add_length, properties=selected_props,
         )
+    calibration = getattr(args, "calibration_scores", None)
+    threshold = getattr(args, "threshold", None)
+    if threshold is not None and calibration is not None:
+        parser.error("--threshold cannot be combined with --calibration-scores.")
+    retained = getattr(args, "retained_fasta", None)
+    try:
+        if calibration and calibration.resolve() in {p.resolve() for p in (out, retained) if p}:
+            parser.error("Output paths must differ from the calibration file.")
         result = run_prediction_pipeline(
-            model_path=args.model,
-            fasta_path=args.fasta,
-            output_csv=args.output,
+            model_path=model,
+            fasta_path=fasta,
+            output_csv=out,
             feature_config=feature_config,
-            n_jobs=args.n_jobs,
+            n_jobs=n_jobs,
+            mode=getattr(args, "mode", None),
+            threshold=threshold,
+            target_fnr=getattr(args, "target_fnr", None),
+            calibration_scores=read_positive_scores(calibration) if calibration else None,
+            retained_fasta=retained,
         )
-        print(f"Predictions saved to {args.output}. Rows: {len(result)}")
-    else:  # pragma: no cover
-        parser.error(f"Unknown command: {args.command}")
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    print(f"Predictions saved to {out}. Rows: {len(result)}")
+    rule = result.attrs.get("screening")
+    if rule:
+        print(f"{rule['mode']} | score {rule['operator']} {rule['threshold']} | "
+              f"retained {result['retained'].sum()}/{len(result)}")
+        if rule["target_fnr"] is not None:
+            print(f"Target FNR {rule['target_fnr']} | m={rule['calibration_size']} | "
+                  f"k={rule['rank']} | source={rule['source']}")
+            if rule["fallback"]:
+                print("Retain-all fallback: target too strict for this calibration size.")
+            print("Marginal control requires exchangeable positives. "
+                  "It does not guarantee batch or marine subgroup performance.")
 
 
 if __name__ == "__main__":

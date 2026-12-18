@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="build-timestamp" content="2026-05-16T12:00:00Z">
+  <meta name="version" content="1.1.0">
   <title>sxLaep — Rapid Enzyme/Non-Enzyme Prediction</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧬</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +12,9 @@
   <style>
     /* ===== RESET & BASE ===== */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; scroll-padding-top: 68px; }
+    section a { color: var(--accent); }
+    section code:not(pre code) { overflow-wrap: anywhere; }
 
     :root {
       --blue: #2b6cb0;
@@ -177,24 +179,10 @@
     }
 
     /* ===== PIPELINE ===== */
-    .pipeline-flow {
-      display: flex; align-items: center; justify-content: center;
-      flex-wrap: wrap; gap: 4px; margin: 28px 0;
-    }
-    .pipeline-flow .step {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: 6px; padding: 10px 18px;
-      font-size: .82rem; font-weight: 500; text-align: center;
-      color: var(--text-secondary);
-      transition: all .2s;
-    }
-    .pipeline-flow .step:hover {
-      border-color: var(--blue-border);
-      color: var(--text);
-    }
-    .pipeline-flow .arrow {
-      color: var(--accent); font-size: 1.1rem; opacity: .5;
+    .pipeline-flow { margin: 16px 0 28px; }
+    .pipeline-flow img { display: block; width: 100%; height: auto; }
+    .pipeline-flow figcaption {
+      margin-top: 14px; font-size: .875rem; color: var(--text-secondary);
     }
 
     /* ===== CODE ===== */
@@ -330,6 +318,9 @@
 
     /* ===== RESPONSIVE ===== */
     @media (max-width: 768px) {
+      table { display: block; overflow-x: auto; }
+      .api-module summary { flex-wrap: wrap; }
+      nav .inner { gap: 12px; }
       .hero { padding: 100px 20px 48px; }
       .feature-grid { grid-template-columns: 1fr; }
     }
@@ -352,7 +343,7 @@
     <a class="nav-link" href="#api">API</a>
     <a class="nav-link" href="#workflow">Workflow</a>
     <a class="nav-link" href="#ref">Reference</a>
-    <a class="nav-link" href="/tools/sxlaep/release/">Release docs</a>
+    <a class="nav-link" href="https://labxscut.github.io/tools/sxlaep/release/">Release docs</a>
     <span class="spacer"></span>
     <a class="nav-link github-link" href="https://github.com/labxscut/sxLaep" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
@@ -364,7 +355,7 @@
 <!-- Hero -->
 <header class="hero">
   <div class="hero-tag">
-    v1.0.5 &middot; Enzyme Prediction
+    v1.1.0 &middot; Enzyme Prediction
   </div>
   <h1><span>sxLaep</span></h1>
   <p>Rapid Enzyme / Non-Enzyme Prediction &mdash; an efficient machine learning tool combining multi-physicochemical sequence features with an XGBoost classifier for fast and accurate binary classification of protein sequences.</p>
@@ -406,20 +397,20 @@
       <strong>Bioinformatics ready</strong> — built-in FASTA parsing, batch processing, and parallelized feature extraction (joblib) for production workflows
     </li>
     <li class="reveal">
+      <strong>Retention-targeted screening</strong> — set a target false-negative rate (FNR) and save the retained sequences for downstream annotation
+    </li>
+    <li class="reveal">
       <strong>Docker support</strong> — pre-configured image with Python 3.11 and all dependencies for isolated execution
     </li>
   </ul>
 
   <h3 class="reveal">Pipeline</h3>
-  <div class="pipeline-flow reveal">
-    <span class="step">Input FASTA</span>
-    <span class="arrow">→</span>
-    <span class="step">Feature Extraction</span>
-    <span class="arrow">→</span>
-    <span class="step">XGBoost Classifier</span>
-    <span class="arrow">→</span>
-    <span class="step">Enzyme / Non-Enzyme</span>
-  </div>
+  <figure class="pipeline-flow reveal">
+    <a href="images/pipeline_new.png" aria-label="View the full-size sxLaep workflow">
+      <img src="images/pipeline_new.png" alt="sxLaep combines 51 PseAAC, 147 CTD and 60 WinAAC features to score protein sequences with XGBoost and select candidates for annotation.">
+    </a>
+    <figcaption>The diagram shows <a href="#screening">calibrated screening</a> (<code>p ≥ τ</code>). The original screen uses <code>p &gt; 0.5</code>, and a user-specified cutoff uses <code>p &gt; τ</code>.</figcaption>
+  </figure>
 </section>
 
 <!-- Install -->
@@ -442,6 +433,7 @@
 
   <h3>From PyPI</h3>
   <pre><code>pip install sxlaep</code></pre>
+  <p>The screening options require sxLaep 1.1.0 or later. To use a local 1.1.0 checkout, run <code>python -m pip install -e .</code> from its root directory and check <code>sxlaep --version</code>.</p>
 
   <h3>From Source</h3>
   <pre><code>git clone https://github.com/labxscut/sxLaep
@@ -464,6 +456,18 @@ docker run --rm -it -v $(pwd):/workspace labxscut/sxlaep:python3.11 bash</code><
   <h3>Command Line (shorthand)</h3>
   <pre><code>sxlaep --input sequences.fasta --output predictions.csv</code></pre>
 
+  <h3>Fixed decision threshold (optional)</h3>
+  <p>To select sequences with an enzyme score strictly greater than 0.15, run</p>
+  <pre><code>sxlaep -i sequences.fasta -o fixed.csv --threshold 0.15 --retained-fasta fixed.fasta</code></pre>
+  <p>Use <code>retained</code> for the screening decision. The CSV preserves <code>pred_label</code>. In Python, pass <code>threshold=0.15</code> to any prediction function.</p>
+  <p>A fixed cutoff provides no FNR guarantee. Use either a fixed threshold or a target FNR per run.</p>
+
+  <h3>Retention-targeted screening (optional)</h3>
+  <p>To screen a FASTA file with a 1% target FNR and write the selected records to a separate FASTA file, run</p>
+  <pre><code>sxlaep --input sequences.fasta --output screen.csv \
+  --target-fnr 0.01 --retained-fasta retained.fasta</code></pre>
+  <p>Use <code>retained.fasta</code> for downstream annotation. The CSV includes all input records. See <a href="#calibration">calibration</a> for the Python API.</p>
+
   <h3>Python API</h3>
   <pre><code>from pathlib import Path
 import sxlaep
@@ -474,7 +478,7 @@ model_path = Path(sxlaep.__file__).parent / "enzyme_xgb_model.ubj"
 model = load_model(model_path)
 
 # Single sequence prediction
-df = predict_sequences(model, ["MKVLW..."])
+df = predict_sequences(model, ["MKVLWALIFLLKSAF"])
 # df['pred_label']          -> 0 (Non-Enzyme) or 1 (Enzyme)
 # df['enzyme_probability']  -> float (0.0 ~ 1.0)
 
@@ -492,7 +496,7 @@ print(result.head())</code></pre>
 <section id="api">
   <div class="section-header reveal">
     <h2><span>API Reference</span></h2>
-    <p>Complete API documentation for all sxLaep modules (v1.0.5).</p>
+    <p>Python API and command-line options for sxLaep v1.1.0.</p>
     <div class="section-divider"></div>
   </div>
 
@@ -601,30 +605,49 @@ print(result.head())</code></pre>
         <div class="desc">Load a model from native XGBoost format (<code>.json</code> / <code>.ubj</code>) or legacy joblib pickle. Prefers the sibling <code>.ubj</code> file when loading <code>.pkl</code> to avoid version-skew warnings.</div>
       </div>
       <div class="func">
-        <div class="sig">predict_sequences(model, sequences, config=None, n_jobs=1) → pd.DataFrame</div>
-        <div class="desc">Predict enzyme probabilities for a list of protein sequences. Returns DataFrame with columns <code>pred_label</code> (0/1) and <code>enzyme_probability</code> (float).</div>
+        <div class="sig">predict_sequences(model, sequences, config=None, n_jobs=1, *, threshold=None, target_fnr=None, mode=None, calibration_scores=None) → pd.DataFrame</div>
+        <div class="desc">Predict enzyme labels and probabilities. Specify <code>target_fnr</code> to add a screening decision for each sequence. The original columns are <code>pred_label</code> and <code>enzyme_probability</code>.</div>
       </div>
       <div class="func">
-        <div class="sig">predict_fasta(model_path, fasta_path, output_csv, config=None, n_jobs=1) → pd.DataFrame</div>
-        <div class="desc">Load a model, predict all sequences in a FASTA file, and write results to CSV. Returns DataFrame with columns <code>sequence_id</code>, <code>description</code>, <code>pred_label</code>, <code>enzyme_probability</code>.</div>
+        <div class="sig">predict_fasta(model_path, fasta_path, output_csv, config=None, n_jobs=1, *, threshold=None, target_fnr=None, mode=None, calibration_scores=None, retained_fasta=None) → pd.DataFrame</div>
+        <div class="desc">Write all predictions to CSV with their FASTA identifiers and descriptions. Set <code>retained_fasta</code> to write the selected sequences in input order. See <a href="#output">output columns</a>.</div>
       </div>
       <div class="func">
-        <div class="sig">run_prediction_pipeline(model_path, fasta_path, output_csv='results/predictions.csv', feature_config=None, n_jobs=1) → pd.DataFrame</div>
-        <div class="desc">Run the complete FASTA-to-prediction workflow. Thin wrapper around <code>predict_fasta</code>.</div>
+        <div class="sig">run_prediction_pipeline(model_path, fasta_path, output_csv='results/predictions.csv', feature_config=None, n_jobs=1, *, threshold=None, target_fnr=None, mode=None, calibration_scores=None, retained_fasta=None) → pd.DataFrame</div>
+        <div class="desc">Run the FASTA prediction workflow with the same screening options as <code>predict_fasta</code>. Use <code>feature_config</code> for the feature settings.</div>
       </div>
+      <p>In each prediction function, pass an iterable of independent positive scores as <code>calibration_scores</code> for a custom model. For optional screens, <code>df.attrs["screening"]</code> records the rule used.</p>
     </div>
   </details>
 
-  <!-- pipeline -->
-  <details class="api-module">
-    <summary><span style="color:var(--accent);font-weight:700;">pipeline</span> — End-to-End Workflow</summary>
+  <!-- calibration -->
+  <details class="api-module" id="calibration" open>
+    <summary><span style="color:var(--accent);font-weight:700;">calibration</span> — Retention-targeted Screening</summary>
     <div class="body">
-      <p>High-level wrapper for the main sxLaep prediction workflow.</p>
-
+      <p>Use <code>sxlaep.calibration</code> to select a threshold for a fixed model. All four public objects are also available from <code>sxlaep</code>.</p>
       <div class="func">
-        <div class="sig">run_prediction_pipeline(model_path, fasta_path, output_csv='results/predictions.csv', feature_config=None, n_jobs=1) → pd.DataFrame</div>
-        <div class="desc">Run the complete FASTA-to-prediction workflow. Thin wrapper around <code>predict_fasta</code>.</div>
+        <div class="sig">screening_rule(target_fnr=None, *, threshold=None, mode=None, calibration_scores=None) → ScreeningRule</div>
+        <div class="desc">Use the original rule by default. Specify <code>threshold</code> for a strict, fixed cutoff. A target such as <code>0.01</code> selects <code>uncapped</code> screening with the bundled positive scores. For other pipelines, provide matching reference scores.</div>
       </div>
+      <div class="func">
+        <div class="sig">calibrate_threshold(positive_scores, target_fnr, *, mode='uncapped') → ScreeningRule</div>
+        <div class="desc">Compute the threshold from independent, known positive scores. Use <code>capped</code> to limit it to 0.5. If the sample is too small for the target, the rule retains all sequences.</div>
+      </div>
+      <div class="func">
+        <div class="sig">read_positive_scores(path: str | Path) → list[float]</div>
+        <div class="desc">Read a CSV or TSV with one row per known positive. Use <code>score</code> for full-precision scores or <code>enzyme_probability</code> for XGBoost float32 output.</div>
+      </div>
+      <div class="func">
+        <div class="sig">ScreeningRule.retain(scores) → np.ndarray</div>
+        <div class="desc">Return a Boolean mask in input order. Inspect <code>threshold</code>, <code>operator</code>, <code>calibration_size</code>, <code>rank</code> and <code>fallback</code> on the rule.</div>
+      </div>
+      <h4>Example with precomputed scores from the bundled model</h4>
+      <pre><code>import sxlaep
+
+rule = sxlaep.screening_rule(target_fnr=0.01)
+print(rule.operator, rule.threshold)  # &gt;= 0.00920216366648674
+print(rule.retain([0.001, 0.25, 0.93]).tolist())  # [False, True, True]</code></pre>
+      <p><a href="pydoc/sxlaep.calibration.html">Calibration module reference</a> &middot; <a href="#screening">Screening example</a></p>
     </div>
   </details>
 
@@ -653,6 +676,15 @@ print(result.head())</code></pre>
   --lag 10 --weight 0.05 --segments 3 \
   --properties hydro polar charge \
   --n-jobs 4</code></pre>
+      <h4>Screening options for both command-line styles</h4>
+      <table>
+        <tr><th>Argument</th><th>Description</th></tr>
+        <tr><td><code>--threshold</code></td><td>Choose a cutoff in [0, 1] for <code>fixed</code> mode. Omit <code>--target-fnr</code> and <code>--calibration-scores</code>.</td></tr>
+        <tr><td><code>--target-fnr</code></td><td>Choose a fraction in [0, 1) before screening. Use 0.005, 0.01 or 0.05 for 0.5%, 1% or 5%.</td></tr>
+        <tr><td><code>--mode</code></td><td>Use <code>original</code> or <code>retain-all</code> without a target. A cutoff selects <code>fixed</code>. Choose <code>uncapped</code> (default with a target) or <code>capped</code> with a target.</td></tr>
+        <tr><td><code>--calibration-scores</code></td><td>Supply a CSV or TSV of independent positive scores for your model and feature settings.</td></tr>
+        <tr><td><code>--retained-fasta</code></td><td>Write the selected records to a separate FASTA file.</td></tr>
+      </table>
     </div>
   </details>
 </section>
@@ -684,6 +716,41 @@ df = predict_fasta(
     output_csv="results/query_predictions.csv",
 )
 print(df[["sequence_id", "pred_label", "enzyme_probability"]].head())</code></pre>
+
+  <h3 id="screening">Retention-targeted screening</h3>
+  <p>To keep every sequence selected by the original screen, use <code>mode="capped"</code>. This example uses a FASTA file from the repository.</p>
+  <pre><code>from pathlib import Path
+import sxlaep
+
+df = sxlaep.predict_fasta(
+    model_path=Path(sxlaep.__file__).with_name("enzyme_xgb_model.ubj"),
+    fasta_path="data/new.fasta",
+    output_csv="results/screen.csv",
+    target_fnr=0.01,
+    mode="capped",
+    retained_fasta="results/retained.fasta",
+)
+print(df[["sequence_id", "pred_label", "enzyme_probability", "retained"]].head())</code></pre>
+  <p>For example, the sequence <code>I1S2M5</code> has a score of approximately 0.250931. It falls below the original cutoff of 0.5 and above the calibrated threshold of 0.009202. The CSV therefore shows <code>pred_label = 0</code> and <code>retained = 1</code>.</p>
+  <h4>How the calibrated threshold is selected</h4>
+  <p>sxLaep sorts the scores of <em>m</em> independent positives and takes the score at rank <code>floor((m + 1) * target_fnr)</code>, counting from one. At a 1% target, the bundled reference of 578 positives gives rank 5. Ties are retained. Rank zero triggers the retain-all fallback.</p>
+  <table>
+    <tr><th>Mode</th><th>Selection with the bundled model</th></tr>
+    <tr><td><code>original</code></td><td>Score &gt; 0.5. This is the default without a target or cutoff.</td></tr>
+    <tr><td><code>fixed</code></td><td>Score &gt; the user-specified threshold. Equal scores are excluded.</td></tr>
+    <tr><td><code>uncapped</code></td><td>Score &ge; the calibrated threshold.</td></tr>
+    <tr><td><code>capped</code></td><td>Score &ge; the smaller of 0.5 and the calibrated threshold.</td></tr>
+    <tr><td><code>retain-all</code></td><td>Keep all sequences as a baseline for annotation workload.</td></tr>
+  </table>
+  <h4>Using your own calibration scores</h4>
+  <p>Score independent, known positives with the same model and feature settings as the query. Include every known positive, even if the predicted label is 0. Exclude records used for training, model selection and evaluation.</p>
+  <pre><code>sxlaep predict --model my_model.ubj --fasta calibration_positives.fasta \
+  --output results/positives.csv
+
+sxlaep predict --model my_model.ubj --fasta query.fasta \
+  --output results/screen.csv --target-fnr 0.01 \
+  --calibration-scores results/positives.csv --retained-fasta results/retained.fasta</code></pre>
+  <blockquote>Choose the FNR target in advance. With a fixed scoring pipeline and exchangeable positives, the bound holds on average over the calibration sample and a future positive. A particular batch can exceed the target. It does not establish enzyme activity, calibrate probability values or assign EC numbers. There is no separate guarantee for low-identity, rare-EC or marine samples or under arbitrary distribution shifts.</blockquote>
 </section>
 
 <!-- Reference -->
@@ -704,7 +771,8 @@ print(df[["sequence_id", "pred_label", "enzyme_probability"]].head())</code></pr
     <tr><td><code>properties</code></td><td>dict</td><td>PROPERTIES</td><td>Physicochemical property tables (hydrophobicity, polarity, charge).</td></tr>
   </table>
 
-  <h3>Output Format (predict_fasta CSV)</h3>
+  <h3 id="output">Output Format (predict_fasta CSV)</h3>
+  <p>The original screen writes four columns. All other modes preserve these fields and add the screening results below.</p>
   <table>
     <tr><th>Column</th><th>Type</th><th>Description</th></tr>
     <tr><td><code>sequence_id</code></td><td>str</td><td>FASTA identifier (first whitespace-delimited token of the header).</td></tr>
@@ -713,12 +781,25 @@ print(df[["sequence_id", "pred_label", "enzyme_probability"]].head())</code></pr
     <tr><td><code>enzyme_probability</code></td><td>float</td><td>Enzyme probability score (0.0 ~ 1.0).</td></tr>
   </table>
 
+  <h4>Additional screening columns</h4>
+  <table>
+    <tr><th>Column</th><th>Description</th></tr>
+    <tr><td><code>retained</code></td><td>1 for a record selected for annotation, 0 otherwise.</td></tr>
+    <tr><td><code>screen_mode</code></td><td>Screening mode used for the run.</td></tr>
+    <tr><td><code>target_fnr</code></td><td>Requested fraction. Blank for <code>fixed</code> and <code>retain-all</code>.</td></tr>
+    <tr><td><code>threshold</code>, <code>comparison</code></td><td>Actual cutoff and comparison operator. Fixed screening uses &gt;. Calibrated screening and retain-all use &ge;.</td></tr>
+    <tr><td><code>calibration_size</code>, <code>calibration_rank</code></td><td>Number of positive scores and rank before applying the optional cap.</td></tr>
+    <tr><td><code>retain_all_fallback</code></td><td>True when the target is too strict for the available calibration sample.</td></tr>
+    <tr><td><code>calibration_source</code></td><td><code>Swiss-Prot_2026_04</code>, <code>user</code> or <code>none</code>.</td></tr>
+  </table>
+
   <h3>Notes</h3>
   <ul>
+    <li>The bundled calibration scores were computed for 578 newly added EC-annotated proteins from <a href="https://www.uniprot.org/">UniProtKB/Swiss-Prot</a> release 2026_04 (UniProt Consortium, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</li>
     <li>The pre-trained model (<code>enzyme_xgb_model.ubj</code>) is bundled with the package in native XGBoost UBJSON format for cross-version compatibility.</li>
     <li>Sequences containing non-standard amino acids are automatically sanitized (non-AA20 characters are stripped).</li>
     <li>Short sequences (&lt; 10 amino acids) may yield less reliable predictions.</li>
-    <li>Feature extraction supports parallel processing via <code>n_jobs</code> — set to <code>-1</code> when processing large datasets.</li>
+    <li>Set <code>n_jobs</code> to a value greater than 1 for parallel feature extraction.</li>
     <li>The bundled model uses 799 estimators with max depth 9; feature parameters are fixed (lag=10, weight=0.05, segments=3) and cannot be changed in shorthand CLI mode.</li>
   </ul>
 
@@ -730,6 +811,8 @@ print(df[["sequence_id", "pred_label", "enzyme_probability"]].head())</code></pr
     <li>Chou KC. Pseudo amino acid composition and its applications in bioinformatics, proteomics and genome biology. <em>Curr Protein Pept Sci.</em> 2010;11(6):573-95.</li>
     <li>Dubchak I, Muchnik I, Holbrook SR, Kim SH. Prediction of protein folding class using global description of amino acid sequence. <em>Proc Natl Acad Sci USA.</em> 1995;92(19):8700-4.</li>
     <li>Chen T, Guestrin C. XGBoost: A scalable tree boosting system. <em>KDD</em> 2016. p.785-94.</li>
+    <li>Angelopoulos AN, Bates S, Fisch A, Lei L, Schuster T. <a href="https://arxiv.org/abs/2208.02814">Conformal Risk Control</a>. arXiv:2208.02814.</li>
+    <li>Angelopoulos AN, Bates S. <a href="https://arxiv.org/abs/2107.07511">A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification</a>. arXiv:2107.07511.</li>
   </ol>
 </section>
 

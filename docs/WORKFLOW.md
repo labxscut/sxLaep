@@ -65,8 +65,12 @@ sxLaep provides two command-line styles:
 ### Global usage (`sxlaep --help`)
 
 ```text
-usage: sxlaep [-h] [-i FASTA] [-o CSV] [--lag LAG] [--weight WEIGHT]
-              [--segments SEGMENTS] [--add-length] [--no-add-length]
+usage: sxlaep [-h] [--version] [--threshold T] [--target-fnr ALPHA]
+              [--mode {original,fixed,uncapped,capped,retain-all}]
+              [--calibration-scores CALIBRATION_SCORES]
+              [--retained-fasta RETAINED_FASTA] [-i FASTA] [-o CSV]
+              [--lag LAG] [--weight WEIGHT] [--segments SEGMENTS]
+              [--add-length] [--no-add-length]
               [--properties [{hydro,polar,charge} ...]]
               {predict} ...
 
@@ -78,6 +82,7 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  --version             show program's version number and exit
   -i FASTA, --input FASTA
                         Shorthand: predict with the bundled model on this
                         FASTA (no predict subcommand).
@@ -97,6 +102,22 @@ options:
                         physicochemical properties (fixed to hydro polar
                         charge for bundled model; use `sxlaep predict` to
                         customize)
+
+Optional screening:
+  --threshold T         Keep scores strictly greater than T in [0,1] (fixed
+                        mode). Use retained for selection. Incompatible with
+                        --target-fnr and --calibration-scores.
+  --target-fnr ALPHA    Prespecified FNR fraction in [0,1), e.g. 0.01 for 1%.
+                        Defaults to uncapped screening when supplied.
+  --mode {original,fixed,uncapped,capped,retain-all}
+                        Original by default. Capped thresholds cannot exceed
+                        0.5.
+  --calibration-scores CALIBRATION_SCORES
+                        CSV/TSV of independent positive scores from this
+                        frozen pipeline. Default: bundled EC-annotated Swiss-
+                        Prot positives.
+  --retained-fasta RETAINED_FASTA
+                        Also write the retained sequences in FASTA format.
 ```
 
 ---
@@ -130,6 +151,99 @@ sxlaep --input proteins.fasta --output predictions.csv
 
 ---
 
+## Fixed decision threshold
+
+To keep only sequences with a score strictly greater than 0.15, use `--threshold 0.15` with either command-line style.
+
+```bash
+sxlaep -i proteins.fasta -o fixed.csv --threshold 0.15 --retained-fasta fixed.fasta
+sxlaep predict --model my_model.ubj --fasta proteins.fasta --output custom.csv --threshold 0.15
+```
+
+The cutoff must be between 0 and 1, inclusive. The model must support `predict_proba`. A score of exactly 0.15 is excluded in this example. The output CSV preserves `pred_label` and records the decision in `retained`. The FASTA contains only records with `retained = 1`.
+
+Specifying `--threshold` selects `--mode fixed` automatically. Omit `--target-fnr` and `--calibration-scores`. A fixed cutoff does not provide a conformal FNR bound. Use `--mode retain-all` to include scores of zero.
+
+---
+
+## Retention-targeted screening
+
+Use this option to specify a target **false-negative rate (FNR)** for enzymes before screening. The FNR is the fraction of known positives excluded from downstream annotation. For example, `0.01` corresponds to a **1% target FNR**.
+
+### Example command (bundled model)
+
+From the root of a **1.1.0** checkout, install the package in your Python environment and run the sample FASTA.
+
+```bash
+python -m pip install -e .
+sxlaep --version
+sxlaep --input data/new.fasta --output results/screen.csv \
+  --target-fnr 0.01 --retained-fasta results/retained.fasta
+```
+
+- **`results/screen.csv`** contains all input records, including those excluded from annotation.
+- **`results/retained.fasta`** contains the selected records in input order, with their original headers.
+- To screen your own data, replace `data/new.fasta` with your FASTA path.
+
+### Reading a screening result
+
+The following columns are taken from one record in the example above. Scores are rounded here for display.
+
+| sequence_id | pred_label | enzyme_probability | comparison | threshold | retained |
+|---|---:|---:|:---:|---:|---:|
+| I1S2M5 | 0 | 0.250931 | >= | 0.009202 | 1 |
+
+The score falls below the original cutoff of 0.5 and above the calibrated threshold. The classifier still reports `pred_label = 0`. The screen sets `retained = 1` and writes the record to the output FASTA. Use **`retained`** when selecting candidates from the CSV.
+
+### Screening options for both command-line styles
+
+| Mode | Example arguments | Sequences retained with the bundled model |
+|---|---|---|
+| `original` | No additional arguments | Scores strictly greater than 0.5. |
+| `fixed` | `--threshold 0.15` | Scores strictly greater than 0.15. |
+| `uncapped` | `--target-fnr 0.01` | Scores at or above the calibrated threshold. |
+| `capped` | `--mode capped --target-fnr 0.01` | Scores at or above the smaller of 0.5 and the calibrated threshold. This keeps every original positive. |
+| `retain-all` | `--mode retain-all` | All records. Use this as a baseline for downstream workload. |
+
+Choose a fraction from 0 (inclusive) to 1 (exclusive) for `--target-fnr`. Omit the target for `original`, `fixed` and `retain-all`. Use `--retained-fasta` in any mode. Specify different paths for the input, calibration file, CSV and output FASTA.
+
+### How sxLaep determines the threshold
+
+The default reference contains **578 EC-annotated proteins** from [UniProtKB/Swiss-Prot](https://www.uniprot.org/) release 2026_04 (UniProt Consortium, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The package includes their scores after removal of historical overlaps and duplicate sequences.
+
+1. Sort the `m` positive scores in ascending order.
+2. Compute `k = floor((m + 1) * target_fnr)`. For 578 positives and a 1% target, `k = 5`.
+3. For a positive rank, use the k-th smallest score, the **5th smallest score** in this example. Keep ties at the threshold. No percentile interpolation is used.
+4. If `k = 0`, retain all records and set `retain_all_fallback` to `True`. A 1% target requires at least 99 calibration positives to obtain a nonzero rank.
+
+With a fixed scoring pipeline, conformal calibration controls the probability of missing a future positive, averaged over the calibration sample and that future positive, provided the positives are exchangeable. An individual batch can exceed the target.
+
+The reference population consists of newly added EC-annotated Swiss-Prot proteins. There is no separate guarantee for low-identity proteins, rare EC classes or marine samples, or under arbitrary distribution shifts. The screen leaves the model scores unchanged. Retention alone does not establish enzyme activity or assign an EC number.
+
+### Using your own calibration scores
+
+For a different model or feature configuration, supply **independent, known positive** proteins scored with the same settings as your query. Use a separate sample from the target population. Exclude records used for model fitting, feature selection, parameter tuning or evaluation. Keep all known positives, including those with `pred_label = 0`. Do not pool predictions from different cross-validation models.
+
+For example, if `my_model.ubj` uses the default feature settings and supports `predict_proba`, run
+
+```bash
+sxlaep predict --model my_model.ubj --fasta calibration_positives.fasta \
+  --output results/positives.csv
+
+sxlaep predict --model my_model.ubj --fasta query.fasta \
+  --output results/screen.csv --target-fnr 0.01 \
+  --calibration-scores results/positives.csv --retained-fasta results/retained.fasta
+```
+
+Use the same feature flags in both commands. For an alternative reference with the bundled model, `--input` also accepts `--calibration-scores`.
+
+- Supply a UTF-8 **CSV** or **TSV** with a header and one row per positive.
+- Use **one** score column, either `score` for full-precision values or `enzyme_probability` for XGBoost float32 output. Scores must be finite and between 0 and 1.
+- If supplied, `y` must be `1`, `split` must be `cal`, and identifiers (`id` or `sequence_id`) must be nonempty and unique.
+- For previously saved scores, see [Python API examples](API_REFERENCE.md#retention-targeted-screening).
+
+---
+
 ## Prediction with a custom model — `sxlaep predict`
 
 Use this mode if you have your own trained model file.
@@ -142,15 +256,18 @@ Use this mode if you have your own trained model file.
 ### Predict usage (`sxlaep predict --help`)
 
 ```text
-usage: sxlaep predict [-h] --model MODEL --fasta FASTA [--output OUTPUT]
-                      [--lag LAG] [--weight WEIGHT] [--segments SEGMENTS]
-                      [--add-length] [--no-add-length]
+usage: sxlaep predict [-h] [--threshold T] [--target-fnr ALPHA]
+                      [--mode {original,fixed,uncapped,capped,retain-all}]
+                      [--calibration-scores CALIBRATION_SCORES]
+                      [--retained-fasta RETAINED_FASTA] --model MODEL --fasta
+                      FASTA [--output OUTPUT] [--lag LAG] [--weight WEIGHT]
+                      [--segments SEGMENTS] [--add-length] [--no-add-length]
                       [--properties [{hydro,polar,charge} ...]]
                       [--n-jobs N_JOBS]
 
 options:
   -h, --help            show this help message and exit
-  --model MODEL         trained joblib model path
+  --model MODEL         trained model path (.ubj / .pkl / .joblib)
   --fasta FASTA         input FASTA file
   --output OUTPUT       output CSV path
   --lag LAG             pseudo-AAC lag (must match training)
@@ -163,6 +280,22 @@ options:
                         physicochemical properties for pseudo-AAC (must match
                         training; default: hydro polar charge)
   --n-jobs N_JOBS       number of parallel workers
+
+Optional screening:
+  --threshold T         Keep scores strictly greater than T in [0,1] (fixed
+                        mode). Use retained for selection. Incompatible with
+                        --target-fnr and --calibration-scores.
+  --target-fnr ALPHA    Prespecified FNR fraction in [0,1), e.g. 0.01 for 1%.
+                        Defaults to uncapped screening when supplied.
+  --mode {original,fixed,uncapped,capped,retain-all}
+                        Original by default. Capped thresholds cannot exceed
+                        0.5.
+  --calibration-scores CALIBRATION_SCORES
+                        CSV/TSV of independent positive scores from this
+                        frozen pipeline. Default: bundled EC-annotated Swiss-
+                        Prot positives.
+  --retained-fasta RETAINED_FASTA
+                        Also write the retained sequences in FASTA format.
 ```
 
 ### Example command (predict)
@@ -307,8 +440,8 @@ sxlaep predict --model my_model.ubj --fasta proteins.fasta --output predictions.
 ### Recommended workflows
 
 1) **Screening / gatekeeper** (large metagenomes):
-   - run `sxlaep --input ...` to quickly filter out non-enzymes
-   - keep high `enzyme_probability` sequences for downstream annotation
+   - use `sxlaep --input ...` for the original screen, or specify `--target-fnr` with an appropriate reference sample
+   - use `--retained-fasta` to save the sequences selected for downstream annotation
 
 2) **Production inference** (fixed model):
    - pin your model file in version control or a released artifact
@@ -334,7 +467,7 @@ Both `sxlaep --input` and `sxlaep predict` write a **CSV**.
 | `pred_label` | Predicted class (`0` = non-enzyme, `1` = enzyme). |
 | `enzyme_probability` | Estimated probability of enzyme class (if the model supports probabilities). |
 
-### CSV example
+### CSV example (original screen)
 
 ```csv
 sequence_id,description,pred_label,enzyme_probability
@@ -342,12 +475,21 @@ seq1,seq1 some description,1,0.9231
 seq2,seq2,0,0.1374
 ```
 
-### Interpreting results
+### Additional output columns for `fixed`, `uncapped`, `capped` and `retain-all`
 
-- `pred_label` is the model’s default decision (classification).
-- `enzyme_probability` can be used for ranking and thresholding:
-  - Sort descending to prioritize likely enzymes.
-  - Choose a cutoff based on your tolerance for false positives/negatives.
+| Column | Meaning |
+|---|---|
+| `retained` | `1` for a sequence selected for annotation, `0` otherwise. |
+| `screen_mode` | Screening mode used for this run. |
+| `target_fnr` | Requested FNR as a fraction. Blank for `fixed` and `retain-all`. |
+| `threshold` | Score cutoff used for selection, including the cap if requested. |
+| `comparison` | `>` for a fixed cutoff. `>=` for calibrated screens and `retain-all`. |
+| `calibration_size` | Number of positive scores used for calibration. |
+| `calibration_rank` | One-based rank before applying the cap. Zero for fallback, `fixed` or `retain-all`. |
+| `retain_all_fallback` | `True` if the target is too strict for the calibration sample size. |
+| `calibration_source` | `Swiss-Prot_2026_04`, `user` or `none`. |
+
+In `original` mode the CSV contains only the four original columns. If you request a FASTA file in this mode, sxLaep writes the records with `pred_label = 1`.
 
 ---
 
@@ -372,4 +514,55 @@ Guidelines:
 ### Chunking (very large datasets)
 
 For very large datasets (e.g., 100k+ sequences), consider splitting a FASTA into multiple chunks and running multiple `sxlaep` processes, then concatenating CSV outputs.
+For retention-targeted screening, use the same model, feature configuration, reference scores, mode and target for every chunk.
 
+---
+
+## FAQ / Troubleshooting
+
+### Q1: I get `Bundled model not found ... expected pip/wheel install`
+
+You are likely running from a source checkout without installing the package. Fix:
+
+- Install `sxlaep` (recommended for shorthand mode):
+  - `pipx install sxlaep` or `pip install sxlaep`
+
+Then retry:
+
+```bash
+sxlaep --input proteins.fasta --output predictions.csv
+```
+
+### Q2: My results look wrong with a custom model
+
+Checklist:
+- Ensure feature flags match training exactly (`--lag`, `--weight`, `--segments`, `--add-length`, `--properties`).
+- Confirm your input is protein FASTA (amino acids), not nucleotides.
+- Ensure you are using the same preprocessing choices used during training.
+
+### Q3: FASTA parsing errors or empty sequences
+
+Common causes:
+- headers missing the leading `>`
+- encoding/newline issues after moving files between Windows and Linux/WSL
+- stray invisible characters in sequence lines
+
+Try re-saving as UTF-8 + LF and re-run the sanity check snippet.
+
+### Q4: How do I quickly see all options?
+
+```bash
+sxlaep --help
+sxlaep predict --help
+```
+
+### Q5: Why were all sequences retained?
+
+Check `screen_mode` and `retain_all_fallback` first. The `retain-all` baseline always keeps every record.
+If the fallback is active, the calibration sample is too small for the specified target.
+Otherwise, all query scores may simply meet the threshold, as in the `data/new.fasta` example above.
+
+### Q6: Why does sxLaep reject the bundled calibration scores?
+
+The reference scores require the original model and default feature settings.
+If you changed either, supply independent positive scores with `--calibration-scores`.
