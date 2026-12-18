@@ -11,6 +11,7 @@ Key features:
 """
 
 from .config import FeatureConfig
+from .calibration import ScreeningRule, calibrate_threshold, read_positive_scores, screening_rule
 from .fasta import FastaRecord, read_fasta, read_fasta_records
 from .features import (
     ctd_features,
@@ -24,6 +25,10 @@ from .features import (
 from .model import load_model, predict_fasta, predict_sequences, run_prediction_pipeline
 
 __all__ = [
+    "ScreeningRule",
+    "calibrate_threshold",
+    "read_positive_scores",
+    "screening_rule",
     "FeatureConfig",
     "FastaRecord",
     "read_fasta",
@@ -41,4 +46,4 @@ __all__ = [
     "run_prediction_pipeline",
 ]
 
-__version__ = "1.0.5"
+__version__ = "1.1.0"

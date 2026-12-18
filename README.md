@@ -3,9 +3,9 @@ sxLaep is an efficient machine learning tool for predicting whether a protein se
 
 ## QUICK LINKS
 
-[API Reference](https://labxscut.github.io/tools/sxlaep/)
+[API Reference](https://labxscut.github.io/tools/sxlaep/) · [Local HTML](docs/site/index.html#api) · [Python API](docs/API_REFERENCE.md)
 
-[Lightweight and Accurate Enzyme Predictor (sxLaep) Manuals](https://github.com/labxscut/sxLaep/blob/dhy/docs/WORKFLOW.md)
+[Lightweight and Accurate Enzyme Predictor (sxLaep) Manuals](docs/WORKFLOW.md)
 
 ## INTRODUCTION
 
@@ -24,12 +24,11 @@ sxLaep supports both single-sequence prediction and batch processing of FASTA fi
 
 ## METHODS
 
+![sxLaep pre-screening from predicted proteins through 258 sequence features and XGBoost to downstream annotation](docs/site/images/pipeline_new.png)
 
-![pipeline](https://raw.githubusercontent.com/CirinMok/Picture_Raep/main/pipeline_new.jpg)
+**Figure 1. The sxLaep pre-screening workflow.** sxLaep takes predicted protein sequences as input and combines PseAAC (51 features), CTD (147) and WinAAC (60) into a 258-dimensional vector. XGBoost scores each sequence for downstream annotation. The comparison shown (`p ≥ τ`) applies to calibrated screening. The original screen uses `p > 0.5`, and a user-specified cutoff uses `p > τ`.
 
-Figure 1. The sxLaep pre-screening workflow. The framework acts as a lightweight ”gatekeeper” for massive protein datasets. It extracts alignment-free
-physicochemical features and utilizes a machine learning classifier to rapidly filter out non-enzymatic sequences. This process significantly reduces
-computational load for downstream analysis while effectively retaining potential enzymes, including remote homologs (”Functional Dark Matter”)
+For downstream annotation, sxLaep also supports **retention-targeted screening**. You can set a decision threshold or specify a target false-negative rate (FNR) for enzymes. For a target FNR, sxLaep uses conformal calibration on an independent set of EC-annotated proteins to determine the screening threshold. The pre-trained model and its predictions remain unchanged.
 
 ## SOFTWARE
 
@@ -66,6 +65,8 @@ Then run it using the docker run command above.
 ## INSTALL
 
 Requires **Python 3.9+**. Dependencies (`numpy`, `pandas`, `scikit-learn`, `xgboost`, `joblib`) are pulled in automatically when you install the package.
+
+> The optional screening parameters require **sxLaep 1.1.0** or later. To try them from a local checkout of this version, run `python -m pip install -e .` from the repository root and check `sxlaep --version`.
 
 ### Recommended: `pipx` (CLI on your PATH, no project venv)
 
@@ -212,6 +213,31 @@ sxlaep --help
 sxlaep predict --help
 ```
 
+### Setting a decision threshold (optional)
+
+Use `--threshold` to choose a fixed cutoff for downstream annotation. For example, to keep only sequences with an enzyme score **strictly greater than 0.15**, run
+
+```bash
+sxlaep --input proteins.fasta --output fixed.csv --threshold 0.15 --retained-fasta fixed.fasta
+```
+
+The CSV keeps the original `pred_label`. Use `retained` to select records or pass `fixed.fasta` to the next step. A score equal to the cutoff is excluded. In Python, pass `threshold=0.15` to `predict_sequences`, `predict_fasta` or `run_prediction_pipeline`.
+
+A fixed cutoff does not control the false-negative rate. Use either `--threshold` or `--target-fnr` in a single run.
+
+### Retention-targeted screening (optional)
+
+To screen a FASTA file with a **1% target FNR** and save the retained sequences for downstream annotation, run
+
+```bash
+sxlaep --input proteins.fasta --output predictions.csv \
+  --target-fnr 0.01 --retained-fasta retained.fasta
+```
+
+`predictions.csv` contains all input sequences. Use **`retained`** (`1` = keep) to select sequences for annotation, or pass **`retained.fasta`** directly to the next step. The original prediction is still available in `pred_label`.
+
+Without `--threshold`, `--target-fnr` or `--mode`, sxLaep uses the original screen and writes the same four CSV columns as before.
+
 ## EXECUTABLES
 
 - **`sxlaep`** — CLI: **`predict`** subcommand, or shorthand **`sxlaep --input`** / **`-i`** (bundled model) with **`--output`** / **`-o`** (see **Quick start**). Use **`--help`** for global and subcommand options.
@@ -262,6 +288,16 @@ This shorthand uses the model packaged inside the installed `sxlaep` distributio
 | `--properties` | No | Physicochemical properties — must match training; one or more of `hydro`, `polar`, `charge` (default: all three). |
 | `--n-jobs` | No | Parallel workers for feature extraction (default `1`). |
 
+#### Screening options (`sxlaep --input` and `sxlaep predict`)
+
+| Argument | Required | Description |
+|----------|----------|-------------|
+| `--threshold` | For `fixed` | Score cutoff in [0, 1]. Use alone or with `--mode fixed`. Omit `--target-fnr` and `--calibration-scores`. |
+| `--target-fnr` | For `uncapped` and `capped` | Target FNR as a fraction, e.g., `0.005` (0.5%), `0.01` (1%) or `0.05` (5%). |
+| `--mode` | No | `original` by default. With a target, `uncapped` uses the calibrated threshold and `capped` limits it to `0.5`. Use `retain-all` without a target to keep every sequence. |
+| `--calibration-scores` | For a custom model with a target | CSV or TSV of independent, known positive proteins scored with the same model and feature settings. The bundled model includes reference scores. |
+| `--retained-fasta` | No | Output FASTA path for sequences selected by the screen. |
+
 ### Output file formats
 
 #### CSV output (`sxlaep predict` or `sxlaep --input`)
@@ -274,6 +310,8 @@ The prediction CSV includes (among others) identifier columns plus scores:
 | `description` | Full header line after `>`. |
 | `pred_label` | `0` = non-enzyme, `1` = enzyme. |
 | `enzyme_probability` | Estimated probability of enzyme class (when available from the model). |
+
+The bundled model uses `enzyme_probability > 0.5` by default. With a fixed cutoff, sxLaep uses `enzyme_probability > threshold`. With a target FNR, sxLaep retains sequences with `enzyme_probability >= threshold`. The additional columns include `retained`, the screening mode, the threshold and the calibration details. See the [sxLaep Manual](docs/WORKFLOW.md#output) for the complete list.
 
 ## EXAMPLES
 
@@ -302,6 +340,25 @@ With the **bundled** model (after **`pipx install sxlaep`**, from any directory)
 sxlaep --input proteins.fasta --output predictions.csv
 ```
 
+### Retaining candidates for downstream annotation (Python)
+
+Use `mode="capped"` to keep all sequences selected by the original screen. The following example uses the bundled model and a sample FASTA from this repository.
+
+```python
+from pathlib import Path
+import sxlaep
+
+df = sxlaep.predict_fasta(
+    model_path=Path(sxlaep.__file__).with_name("enzyme_xgb_model.ubj"),
+    fasta_path="data/new.fasta",
+    output_csv="results/predictions.csv",
+    target_fnr=0.01,
+    mode="capped",
+    retained_fasta="results/retained.fasta",
+)
+print(df[["sequence_id", "pred_label", "enzyme_probability", "retained"]].head())
+```
+
 ## NOTES
 
 > - The pre-trained model is shipped as `enzyme_xgb_model.ubj` (XGBoost native format).
@@ -309,6 +366,8 @@ sxlaep --input proteins.fasta --output predictions.csv
 > - Sequences containing non-standard amino acids are automatically sanitized (only the 20 standard amino acids are used).
 > - Short sequences (< 10 amino acids) may yield less reliable predictions.
 > - For large-scale predictions (>10,000 sequences), consider processing in batches or using a high-performance computing environment.
+> - The bundled calibration scores were computed for 578 EC-annotated proteins from [UniProtKB/Swiss-Prot](https://www.uniprot.org/) release 2026_04 (UniProt Consortium, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+> - Choose the target FNR before screening. The method assumes a fixed model and exchangeability between calibration positives and future positives. The observed FNR can vary across batches. See [Retention-targeted screening](docs/WORKFLOW.md#retention-targeted-screening) for custom calibration data and limitations.
 
 ## CONTACT
 
